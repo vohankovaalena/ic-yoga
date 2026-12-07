@@ -82,6 +82,22 @@ function kurz(titulek, text) {
   };
 }
 
+/* Začátek pobytu z názvu jako „RRRR-MM-DD“ (jen k řazení). Rok bývá jen
+   na konci rozsahu: „4.6. – 11.6. 2027“, „12.-14.11. 2027“ → první den;
+   bez dne „září 2027“ → 1. den měsíce; jen „2028“ → konec roku; bez roku null. */
+const MESICE = [/^led/, /^únor/, /^břez/, /^dub/, /^květ/, /^červen(?!ec)/, /^červenc/, /^srp/, /^září/, /^říj/, /^listopad/, /^prosin/];
+function terminPobytu(titulek) {
+  const rok = titulek.match(/\b(20\d{2})\b/)?.[1];
+  if (!rok) return null;
+  const d = titulek.match(/(\d{1,2})\.\s*(?:[–-]\s*\d{1,2}\.\s*)?(\d{1,2})\./);
+  if (d) return `${rok}-${d[2].padStart(2, "0")}-${d[1].padStart(2, "0")}`;
+  for (const slovo of titulek.toLowerCase().split(/[^\p{L}]+/u)) {
+    const m = MESICE.findIndex((re) => re.test(slovo));
+    if (m >= 0) return `${rok}-${String(m + 1).padStart(2, "0")}-01`;
+  }
+  return `${rok}-12-32`;
+}
+
 /* Odkaz na přihlášku: první vložený Google Formulář, bez ?embedded=true. */
 function prihlaska(html) {
   const src = (html.match(/<iframe[^>]+src="(https:\/\/docs\.google\.com\/forms[^"]+)"/) || [])[1];
@@ -116,6 +132,7 @@ function polozka(typ, p, obrazek) {
     perex: zkrat(naText(p.excerpt.rendered)),
     obsah: vycisti(html, nazev),
     kurz: typ === "kurzy" ? kurz(nazev, naText(html)) : null,
+    termin: typ === "pobyty" ? terminPobytu(nazev) : null,
     prihlaska: prihlaska(html)
   };
 }
@@ -141,6 +158,8 @@ async function nactiRubriky() {
 
 /* Kurzy podle data konání, bez data na konec. */
 const podleTerminu = (a, b) => (a.kurz.datum || "9999").localeCompare(b.kurz.datum || "9999");
+/* Pobyty od nejbližšího po nejvzdálenější, bez termínu na konec. */
+const podleTerminuPobytu = (a, b) => (a.termin || "9999").localeCompare(b.termin || "9999");
 
 export default async function () {
   let rubriky;
@@ -157,6 +176,7 @@ export default async function () {
   /* Video bez odkazu na YouTube nemá co přehrát. */
   const videa = rubriky.videa.filter((v) => v.youtube);
   kurzy.sort(podleTerminu);
+  pobyty.sort(podleTerminuPobytu);
   console.log(`[wp] články ${clanky.length}, kurzy ${kurzy.length}, pobyty ${pobyty.length}, videa ${videa.length}`);
 
   const viditelne = clanky.filter((p) => !blog.skryte.includes(p.slug));
