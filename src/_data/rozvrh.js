@@ -6,10 +6,23 @@ const lekce = JSON.parse(
   readFileSync(new URL("./lekce.json", import.meta.url), "utf8")
 );
 
+/* Místa v rozvrhu pro uzavřené kurzy: nejsou to lekce s vlastní stránkou,
+   odkazují na aktuální nabídku v sekci Kurzy (/kurzy/). */
+const kurzy = {
+  slug: "kurzy",
+  nazev: "Aktuální kurz dle nabídky",
+  barva: "fialova",
+  rozvrh: [
+    { den: 2, od: "17:45", do: "18:45" },
+    { den: 3, od: "17:45", do: "18:45" },
+    { den: 4, od: "17:45", do: "18:45" }
+  ]
+};
+
 const DNY = ["Pondělí", "Úterý", "Středa", "Čtvrtek", "Pátek", "Sobota", "Neděle"];
 const DNY_SCHEMA = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-const terminy = lekce.flatMap((l) =>
+const terminy = [...lekce, kurzy].flatMap((l) =>
   l.rozvrh.map((t) => ({
     ...t,
     slug: l.slug,
